@@ -324,8 +324,9 @@ $("arch").onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text
 /* ---- Bluetooth ---- */
 const U=n=>`6e40000${n}-b5a3-f393-e0a9-e50e24dcca9e`;
 function enviar(t){cola=cola.then(()=>rx&&rx.writeValue(new TextEncoder().encode(t+"\n"))).catch(e=>msg("Error al enviar: "+e.message));return cola}
+let llegado="";
 function recibir(e){
- buf+=new TextDecoder().decode(e.target.value);const ls=buf.split("\n");buf=ls.pop();
+ const t=new TextDecoder().decode(e.target.value);llegado=(llegado+t).slice(-60);buf+=t;const ls=buf.split("\n");buf=ls.pop();
  for(const l of ls){
   if(l.startsWith("q1:")){const p=l.trim().split(" ").map(s=>+s.split(":")[1]);
    if(p.length!=3||p.some(isNaN))continue;real=p;
@@ -338,11 +339,12 @@ $("con").onclick=async()=>{
  if(!navigator.bluetooth)return msg("Sin Bluetooth: usa Chrome (Android o PC) o Bluefy (iPhone), con https");
  try{
   equipo=await navigator.bluetooth.requestDevice({filters:[{services:[U(1)]}]});
-  equipo.ongattserverdisconnected=perdido;
+  equipo.addEventListener("gattserverdisconnected",perdido);
   const s=await(await equipo.gatt.connect()).getPrimaryService(U(1)), tx=await s.getCharacteristic(U(3));
-  tx.oncharacteristicvaluechanged=recibir;await tx.startNotifications();
+  tx.addEventListener("characteristicvaluechanged",recibir);await tx.startNotifications();
   buf="";listo=false;real=null;sto=false;rx=await s.getCharacteristic(U(2));$("nombre").value=equipo.name;
   msg("Conectado. Leyendo posición del robot…");navigator.wakeLock?.request("screen").catch(()=>{});
+  llegado="";setTimeout(()=>{if(rx&&!listo)msg(llegado?"Versión 3. El robot contesta, pero no su posición: "+JSON.stringify(llegado):"Versión 3. El robot no contesta nada. Apaga y prende la ESP32 y vuelve a conectar")},4000);
  }catch(e){msg("No se pudo conectar: "+e.message)}};
 $("des").onclick=()=>{if(!rx)return;if(env.some(v=>abs(v)>1)&&!confirm("El robot no está en home. ¿Desconectar?"))return;equipo.gatt.disconnect()};
 
