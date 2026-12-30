@@ -1,125 +1,398 @@
 <!doctype html>
-<html lang="es">
-<head>
+<html lang="es"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KUKA KR 240-2 prueba</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Control KUKA KR 240-2</title>
 <style>
-  :root { --fondo:#1d2127; --tarjeta:#272c34; --texto:#f2f4f7; --suave:#9aa4b2; --naranja:#ff6a00; color-scheme:dark; }
-  * { box-sizing:border-box; }
-  body { margin:0; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--fondo);
-         color:var(--texto); font:16px system-ui, sans-serif; max-width:520px; margin-inline:auto; }
-  h1 { font-size:1.3rem; margin:0 0 12px; border-left:6px solid var(--naranja); padding-left:10px; }
-  button { font:600 1rem system-ui, sans-serif; border:0; border-radius:8px; padding:14px; color:#fff; background:#414955; width:100%; }
-  button:disabled { opacity:.4; }
-  #paro { background:#c4161c; border:4px solid #ffd21f; border-radius:40px; font-size:1.2rem; margin:12px 0; }
-  #paro.activo { background:#f2b705; color:#1d2127; }
-  .eje { background:var(--tarjeta); border-radius:8px; padding:12px; margin-bottom:8px; }
-  .eje div { display:flex; justify-content:space-between; }
-  input { width:100%; accent-color:var(--naranja); height:32px; }
-  .par { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  p { color:var(--suave); min-height:1.4em; }
-</style>
-</head>
-<body>
-<h1>KUKA KR 240-2, prueba BLE</h1>
-<button id="conectar">Conectar</button>
-<button id="paro" disabled>PARO DE EMERGENCIA</button>
-<div id="ejes"></div>
-<div class="par">
-  <button id="home" disabled>Home</button>
-  <button id="pinza" disabled>Abrir pinza</button>
-</div>
-<p id="estado">Sin conexión</p>
-<p id="robot"></p>
-
+:root{--fondo:#1d2127;--card:#272c34;--campo:#343b45;--borde:#414955;--texto:#f2f4f7;--suave:#9aa4b2;--nar:#ff6a00;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:12px 20px calc(56px + env(safe-area-inset-bottom));background:var(--fondo);color:var(--texto);font:14px "Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{margin:0;font-size:1.9rem}header div{border-left:6px solid var(--nar);padding:4px 14px}small{color:var(--suave)}
+h3{margin:10px 0 4px;font-size:1rem}
+button,input,select{font:inherit;color:inherit;background:var(--campo);border:0;border-radius:2px;padding:9px}
+button{font-weight:700;cursor:pointer}button:hover{filter:brightness(1.2)}
+#paro{display:flex;align-items:center;gap:30px;background:#c4161c;border-radius:50px;padding:0 50px 0 0;font-size:1.25rem}
+#paro:before{content:"";width:88px;height:88px;border-radius:50%;background:radial-gradient(#ef2b31 45%,#8f0c10 46% 54%,#1d2127 55% 63%,#ffd21f 64%)}
+#paro.on{background:#f2b705;color:#1d2127}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.45fr) 335px;gap:20px;align-items:start}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+.c{background:var(--card);border:1px solid var(--borde);padding:12px}
+.g>*{min-width:0;width:100%}
+.g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.f{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr)}#tabs button{background:var(--fondo);color:var(--suave);border:1px solid var(--borde);padding:12px 2px}
+#tabs .on{background:var(--nar);color:#fff}
+.ctl{text-align:center}.ctl>b{font-size:1.8rem;color:var(--nar)}
+input[type=range]{-webkit-appearance:none;width:100%;height:18px;padding:0;margin:12px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:18px;background:var(--col,var(--nar))}
+.f input{width:64px;text-align:center}.ctl button{width:54px}
+.on{background:#d95a00}.v{background:#1f9d55}.r{background:#d64545}
+canvas{display:block;width:100%;background:var(--card);margin-bottom:10px}
+#lect{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:var(--suave)}#lect b{display:block;font-size:1.5rem;color:var(--texto)}
+#cats{display:flex;flex-direction:column;gap:2px}#cats button{text-align:left;border-left:5px solid;padding:5px 8px}
+#pal{flex:1;align-content:start}#pal button{color:#fff}
+#lista{height:320px;overflow:auto;background:var(--fondo);border:1px solid var(--borde);margin-top:8px;padding:4px}
+.b{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 6px;margin-bottom:2px;border:2px solid transparent}
+.b.sel{border-color:#fff}.b input,.b select{width:60px;padding:3px;background:var(--fondo)}.b select,.b .l{width:110px}.b button{background:none;padding:2px 5px}
+#estado{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-left:6px solid var(--nar);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+</style></head><body>
+<header><div><h1>Control KUKA KR 240-2</h1><small>Brazo de 3 grados de libertad</small></div><button id="paro">PARO DE EMERGENCIA</button></header>
+<main>
+<section>
+ <div id="tabs"><button class="on">Joint Mode</button><button>World Mode</button><button>Trayectorias</button><button>Bloques</button></div>
+ <div id="t0"></div><div id="t1" hidden></div><div id="t2" class="c g" hidden></div>
+ <div id="t3" class="c" hidden>
+  <div class="f" style="align-items:stretch"><div id="cats"></div><div id="pal" class="g"></div></div>
+  <div id="lista"></div>
+  <div class="g"><button id="run" class="v">▶ Run</button><button id="stop" class="on">■ Stop</button></div>
+  <div class="f" style="margin-top:8px"><button id="gprog">Guardar</button><button id="aprog">Abrir</button><button id="vaciar" class="r">Borrar</button><input id="arch" type="file" accept=".json" hidden></div>
+ </div>
+</section>
+<section><h3>Posición del brazo</h3><canvas id="brazo" width="700" height="520"></canvas><canvas id="trazo" width="600" height="460"></canvas></section>
+<section>
+ <h3>Conexión</h3><div class="c g"><input id="nombre" readonly placeholder="Sin equipo" style="grid-column:span 2"><button id="con" class="v">Conectar</button><button id="des" class="r">Desconectar</button></div>
+ <h3>Robot</h3><div class="c"><div class="g"><button id="home" class="on">Home</button><button id="pin">Abrir pinza</button></div>
+  <p class="f">Velocidad (%) <b id="vn">50</b></p><input id="vel" type="range" min="1" max="100" value="50"></div>
+ <h3>Rutina</h3><div class="c g">
+  <label>Tiempo [s]</label><input id="tiempo" type="number" value="0">
+  <button id="guardar">Guardar punto</button><button id="borrar">Borrar rutina</button>
+  <label>Perfil</label><select id="perf"><option>Quíntica</option><option>Trapezoidal</option></select>
+  <button id="ejec" class="v">Ejecutar</button><button id="det" class="r">Detener</button>
+ </div>
+ <h3>Posición actual</h3><div class="c" id="lect"></div>
+</section>
+</main>
+<div id="estado">Sin conexión</div>
 <script>
-const SERVICIO = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const RECIBE = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
-const ENVIA = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
-const $ = id => document.getElementById(id);
-let rx = null, paro = false, pinza = 0, buffer = "", cola = Promise.resolve(), ocupado = false;
+const $=id=>document.getElementById(id), {PI,sin,cos,hypot,atan2,max,min,abs,ceil,round}=Math, TAU=2*PI, rad=PI/180;
+const LIM=[[-130,130],[-100,80],[-60,225]], LXYZ=[[-490,490],[-490,490],[0,610]];
+const msg=t=>$("estado").textContent=t;
+let q=[0,0,0], env=[0,0,0], ok=[0,0,0], real=null, pinza=0, paro=false, sto=false, atorado=false, listo=false;
+let tray=null, k=0, puntos=[], estela=[], ideal=[], rx=null, equipo=null, cola=Promise.resolve(), buf="", ciclos=0, ocupado=false;
 
-const barras = [["Base", -130, 130], ["Hombro", -100, 80], ["Codo", -60, 225]].map(([nombre, min, max]) => {
-  const caja = document.createElement("label");
-  caja.className = "eje";
-  caja.style.display = "block";
-  caja.innerHTML = `<div><span>${nombre}</span><b>0°</b></div><input type="range" min="${min}" max="${max}" value="0">`;
-  const barra = caja.querySelector("input");
-  barra.oninput = () => caja.querySelector("b").textContent = barra.value + "°";
-  $("ejes").append(caja);
-  return barra;
-});
+/* ---- cinemática (mm, grados) ---- */
+let tcp=[0,0,0], prog=null, pedir=false;
+function punta([a,b,c],[dx,dy,dz]=tcp){a*=rad;b*=rad;c*=rad;
+ const l=220+dx, r=70-200*sin(b)+l*cos(b+c)-dz*sin(b+c);
+ return [r*cos(a)-dy*sin(a),r*sin(a)+dy*cos(a),196.57+200*cos(b)+l*sin(b+c)+dz*cos(b+c)];}
+function inversa([x,y,z]){const [dx,dy,dz]=tcp, l=hypot(220+dx,dz), giro=atan2(dz,220+dx);
+ const r=Math.sqrt(x*x+y*y-dy*dy), rp=r-70, zp=z-196.57, beta=-Math.acos((rp*rp+zp*zp-40000-l*l)/(400*l));
+ const a=atan2(zp,rp)-atan2(l*sin(beta),200+l*cos(beta));
+ return [atan2(y,x)-atan2(dy,r),a-PI/2,beta+PI/2-giro].map(v=>v/rad);}
+const enZona=v=>[[0,0,0],tcp].every(h=>{const [x,y,z]=punta(v,h);return z>=-5&&!(hypot(x,y)<150&&z<120)});
+const dist=(a,b)=>hypot(...a.map((v,i)=>v-b[i]));
+const enLim=v=>v.every((n,i)=>n>=LIM[i][0]&&n<=LIM[i][1]);
+const trap=()=>$("perf").value=="Trapezoidal", pico=()=>trap()?1.5:1.875;
+const perfil=u=>!trap()?10*u**3-15*u**4+6*u**5:u<=1/3?2.25*u*u:u<=2/3?1.5*u-.25:1-2.25*(1-u)**2;
+const mezcla=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+const delta=(a,b)=>max(...a.map((v,i)=>abs(v-b[i])));
+function tramo(out,a,b,n,extra={}){for(let i=1;i<=n;i++)out.push({q:mezcla(a,b,perfil(i/n)),...extra});}
+function aprox(dest){const out=[];tramo(out,env,dest,ceil(max(1,pico()*delta(env,dest)/20)*10));return out;}
 
-function enviar(texto) {          // una escritura a la vez
-  cola = cola.then(() => rx && rx.writeValue(new TextEncoder().encode(texto + "\n")))
-             .catch(e => $("estado").textContent = "Error al enviar: " + e.message);
-  return cola;
-}
+/* ---- trayectorias ---- */
+function lanzar(m,camino,nombre){
+ if(paro||sto)return msg(paro?"Paro activo: presiona REARMAR":"STO físico activado");
+ if(rx&&!listo)return msg("Aún no recibo la posición del robot");
+ if(!m.every(s=>enLim(s.q)&&enZona(s.q)))return msg("La trayectoria sale de los límites. No se ejecutó.");
+ tray=m;k=0;ideal=camino;estela=[];msg("Ejecutando: "+nombre);}
+const plano=(y,z)=>[300,y,350+z];
+const pol=(r,t)=>plano(r*cos(t),r*sin(t));
+const poli=P=>u=>{const n=min(u*(P.length-1)|0,P.length-2);return plano(...mezcla(P[n],P[n+1],u*(P.length-1)-n))};
+const reg=(n,r,s=1)=>poli([...Array(n+1)].map((_,i)=>[r*cos(PI/2+i*s*TAU/n),r*sin(PI/2+i*s*TAU/n)]));
+const FIG={
+"Círculo":u=>pol(85,TAU*u),
+"Rosa":u=>pol(100*cos(2*TAU*u),TAU*u),
+"Mariposa":u=>{const t=TAU*u,r=Math.exp(sin(t))-2*cos(4*t)+sin((2*t-PI)/24)**5;return plano(34*r*cos(t),34*r*sin(t)-25)},
+"Corazón":u=>{const t=TAU*u;return plano(88*sin(t)**3,5.5*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))+10)},
+"Infinito":u=>plano(110*sin(TAU*u),55*sin(2*TAU*u)),
+"Espiral":u=>pol(10+85*u,3*TAU*u),
+"Estrella":reg(5,90,2),
+"Cuadrado":poli([[75,75],[-75,75],[-75,-75],[75,-75],[75,75]]),
+"Triángulo":reg(3,95),"Hexágono":reg(6,90),
+"Trébol":u=>{const r=100*cos(3*PI*u);return plano(r*sin(PI*u),r*cos(PI*u))},
+"Cardioide":u=>{const t=TAU*u,r=55*(1+cos(t));return plano(r*sin(t),r*cos(t)-45)},
+"Astroide":u=>plano(95*cos(TAU*u)**3,95*sin(TAU*u)**3),
+"Lissajous":u=>plano(100*sin(3*TAU*u),70*sin(2*TAU*u))};
+const caja=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
+const L=s=>s.split(";").map(t=>t.split(" ").map(p=>p.split(",").map(Number)));
+const TRAZOS={
+"Gato":L("-80,40 -75,90 -35,60 35,60 75,90 80,40 80,-30 45,-70 -45,-70 -80,-30 -80,40;-45,25 -33,37 -21,25 -33,13 -45,25;21,25 33,37 45,25 33,13 21,25;-10,-5 10,-5 0,-18 -10,-5;-30,-35 -15,-45 0,-30 15,-45 30,-35;-35,-10 -105,0;-35,-22 -105,-32;35,-10 105,0;35,-22 105,-32"),
+"Casa":[caja(-75,-75,75,20),[[-95,10],[0,90],[95,10]],caja(-20,-75,20,-20),caja(-60,-35,-35,-10),caja(35,-35,60,-10)],
+"Robot":[caja(-70,-55,70,55),[[0,55],[0,80]],caja(-10,80,10,95),caja(-45,5,-15,35),caja(15,5,45,35),caja(-40,-35,40,-15),caja(-90,-15,-70,20),caja(70,-15,90,20)]};
+function figura(nombre){
+ if(tray)return;
+ if(TRAZOS[nombre]){
+  const T=TRAZOS[nombre].map(t=>t.map(([u,v])=>plano(-u,v))), m=aprox(inversa(T[0][0])), camino=[];
+  let ant=T[0][0];
+  const ir=(a,b,sube)=>{const n=max(8,ceil(dist(a,b)/2.5));for(let i=1;i<=n;i++)m.push({q:inversa(mezcla(a,b,perfil(i/n))),sube})};
+  for(const t of T){
+   if(t[0]!=ant){const a=[270,ant[1],ant[2]],b=[270,t[0][1],t[0][2]];ir(ant,a,1);ir(a,b,1);ir(b,t[0],1);}
+   for(let i=0;i<4;i++)m.push({q:inversa(t[0]),sube:1});
+   for(let i=1;i<t.length;i++)ir(t[i-1],t[i]);
+   camino.push(...t,null);ant=t.at(-1);}
+  return lanzar(m,camino,nombre);}
+ const c=FIG[nombre], fino=[...Array(301)].map((_,i)=>c(i/300));
+ const n=ceil(fino.slice(1).reduce((s,p,i)=>s+dist(p,fino[i]),0)/2.5);
+ const m=aprox(inversa(c(0))).map(s=>({...s,sube:1}));
+ for(let i=0;i<10;i++)m.push({q:m.at(-1).q,sube:1});
+ for(let i=0;i<=n;i++)m.push({q:inversa(c(perfil(i/n)))});
+ lanzar(m,fino,nombre);}
+function pick(){
+ if(tray)return;
+ const P=[[120,340,1],[120,240,1],[120,240,0],[120,340,0],[-120,340,0],[-120,240,0],[-120,240,1],[-120,340,1]].map(([y,z,g])=>({p:[300,y,z],g}));
+ const m=aprox(inversa(P[0].p));m[0].g=1;
+ for(let i=1;i<P.length;i++){const a=inversa(P[i-1].p),b=inversa(P[i].p),j=m.length;
+  if(delta(a,b)<.01)for(let n=0;n<15;n++)m.push({q:a});
+  else tramo(m,a,b,ceil(max(2,pico()*delta(a,b)/15)*10));
+  m[j].g=P[i].g;}
+ lanzar(m,P.map(o=>o.p),"Pick and place");}
 
-function habilitar(si) {
-  ["paro", "home", "pinza"].forEach(id => $(id).disabled = !si);
-  $("conectar").disabled = si;
-}
+/* ---- rutina ---- */
+$("guardar").onclick=()=>{const t=+$("tiempo").value;
+ if(t<0||(puntos.length&&t<=puntos.at(-1).t))return msg("El tiempo debe ser mayor que el anterior");
+ puntos.push({t,q:q.map(round)});msg(`Punto ${puntos.length} guardado @ ${t} s`);};
+$("borrar").onclick=()=>{detener();puntos=[];msg("Rutina borrada")};
+$("ejec").onclick=()=>{
+ if(tray)return;
+ if(puntos.length<2)return msg("Necesitas al menos 2 puntos");
+ let l=puntos;const d=delta(env,l[0].q);
+ if(d||l[0].t>0){const extra=max(0,max(1,pico()*d/20)-l[0].t);l=[{t:0,q:[...env]},...l.map(p=>({t:p.t+extra,q:p.q}))];}
+ const m=[];
+ for(let i=1;i<l.length;i++){const T=l[i].t-l[i-1].t;
+  if(pico()*delta(l[i].q,l[i-1].q)/T>33)return msg(`Tramo ${i} demasiado rápido: da más tiempo`);
+  for(let j=1;j<=ceil(T*10);j++)m.push({q:mezcla(l[i-1].q,l[i].q,perfil(min(j/10/T,1)))});}
+ lanzar(m,[],"rutina");};
 
-function recibir(evento) {
-  buffer += new TextDecoder().decode(evento.target.value);
-  const lineas = buffer.split("\n");
-  buffer = lineas.pop();
-  if (lineas.length) {
-    const [a, b, c] = lineas.at(-1).split(",");
-    $("robot").textContent = `El robot reporta: ${a}°, ${b}°, ${c}°`;
-  }
-}
+/* ---- controles ---- */
+const barras=[];
+function control(tab,nombre,[a,b],leer,poner){
+ const d=document.createElement("div");
+ d.innerHTML=`<h3>${nombre}</h3><div class="c ctl"><b></b><input type="range" min="${a}" max="${b}"><div class="f"><small>Mín ${a}</small><span><button>−</button> <input type="number" value="1"> <button>+</button></span><small>Máx ${b}</small></div></div>`;
+ $(tab).append(d);
+ const [r,paso]=d.querySelectorAll("input"),[menos,mas]=d.querySelectorAll("button");
+ const set=v=>{if(!tray&&!paro&&v>=a&&v<=b)poner(v);pintar()};
+ r.oninput=()=>set(+r.value);menos.onclick=()=>set(leer()-paso.value);mas.onclick=()=>set(leer()+ +paso.value);
+ barras.push(()=>{r.value=leer();d.querySelector("b").textContent=round(leer())});}
+["Articulación 1: base","Articulación 2: hombro","Articulación 3: codo"].forEach((n,i)=>control("t0",n+" (grados)",LIM[i],()=>q[i],v=>q[i]=v));
+["#22b8cf","#8bd346"].forEach((c,i)=>{const e=$("t0").children[i+1];e.style.setProperty("--col",c);e.querySelector("b").style.color=c});
+let xyz=punta(q).map(round);
+["X","Y","Z"].forEach((n,i)=>control("t1",`Eje ${n} (mm)`,LXYZ[i],()=>xyz[i],v=>{
+ const p=[...xyz];p[i]=v;const s=inversa(p);
+ if(enLim(s)&&enZona(s)){xyz=p;q=s;msg("Modo World")}else msg("Ese punto no se alcanza o pasa los límites")}));
+[...Object.keys(FIG),...Object.keys(TRAZOS),"Pick and place"].forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>n=="Pick and place"?pick():figura(n);$("t2").append(b)});
+[...$("tabs").children].forEach((b,i,t)=>b.onclick=()=>{t.forEach((o,j)=>{o.className=i==j?"on":"";$("t"+j).hidden=i!=j});xyz=punta(q).map(round);pintar()});
+function detener(){prog=null;if(tray){tray=null;q=[...env];msg("Rutina detenida")}pintar()}
+function home(){if(paro||sto)return msg(paro?"Paro activo: presiona REARMAR":"STO activado: rearma el botón y presiona Home");
+ prog=tray=null;q=[0,0,0];xyz=punta(q).map(round);estela=[];ideal=[];
+ if(rx&&atorado&&real){env=[...real];enviar("H");atorado=false}msg("Moviendo a home");pintar()}
+$("home").onclick=home;$("det").onclick=detener;
+const ponerPinza=v=>{pinza=v;$("pin").textContent=v?"Cerrar pinza":"Abrir pinza"};
+$("pin").onclick=()=>{ponerPinza(1-pinza);pintar()};
+$("vel").oninput=()=>$("vn").textContent=$("vel").value;
+function paroTxt(){$("paro").className=paro?"on":"";$("paro").textContent=paro?"REARMAR":"PARO DE EMERGENCIA"}
+function parar(){paro=true;prog=tray=null;enviar("P");paroTxt();msg("PARO DE EMERGENCIA. Revisa el robot antes de rearmar")}
+$("paro").onclick=()=>{if(!paro)return parar();
+ if(rx&&!real)return msg("Aún no recibo la posición del robot");
+ if(rx){env=real.map((v,i)=>max(LIM[i][0],min(LIM[i][1],v)));enviar("R")}
+ q=[...env];xyz=punta(q).map(round);paro=false;paroTxt();msg("Rearmado");pintar()};
+addEventListener("keydown",e=>e.key=="Escape"&&parar());
+document.addEventListener("visibilitychange",()=>document.hidden&&detener());
 
-$("conectar").onclick = async () => {
-  if (!navigator.bluetooth) {
-    $("estado").textContent = "Este navegador no tiene Bluetooth. Usa Chrome en Android o Bluefy en iPhone.";
-    return;
-  }
-  try {
-    const equipo = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICIO] }] });
-    equipo.addEventListener("gattserverdisconnected", () => {
-      rx = null;
-      habilitar(false);
-      $("estado").textContent = "Se perdió la conexión";
-    });
-    const servicio = await (await equipo.gatt.connect()).getPrimaryService(SERVICIO);
-    const tx = await servicio.getCharacteristic(ENVIA);
-    tx.addEventListener("characteristicvaluechanged", recibir);
-    await tx.startNotifications();
-    rx = await servicio.getCharacteristic(RECIBE);
-    habilitar(true);
-    $("estado").textContent = "Conectado a " + equipo.name;
-    enviar(paro ? "P" : "R");
-  } catch (e) {
-    $("estado").textContent = "No se pudo conectar: " + e.message;
-  }
-};
 
-$("paro").onclick = () => {
-  paro = !paro;
-  if (!paro) irAHome();           // rearma en ceros, sin movimientos pendientes
-  enviar(paro ? "P" : "R");
-  $("paro").classList.toggle("activo", paro);
-  $("paro").textContent = paro ? "REARMAR" : "PARO DE EMERGENCIA";
-};
+/* ---- bloques ---- */
+const COL={Movimiento:"#a55b80",Pinza:"#7a4fc4",Logic:"#5b80a5",Loops:"#4c9a52","Matemáticas":"#5b67a5",Variables:"#b5651d",Funciones:"#995ba5",Texto:"#3f8f78","Básicos":"#6b7280"};
+const XYZ="X:290;Y:0;Z:397", TIPOS={};
+[["Movimiento",["MoveTo","Mover a",XYZ],["JumpTo","Saltar a",XYZ],["MoveDistance","Mover distancia","ΔX:0;ΔY:0;ΔZ:20"],["SetJointAngle","Mover ángulos","J1:0;J2:0;J3:0"],["MoveArc","Arco","vía X:290;Y:40;Z:357;fin X:290;Y:0;Z:317"],["Home","Ir a Home"],["Figure","Figura",":Círculo|"+[...Object.keys(FIG),...Object.keys(TRAZOS)]]],
+["Pinza",["OpenGripper","Abrir pinza"],["CloseGripper","Cerrar pinza"]],
+["Logic",["If","If",":i > 0"],["Else","Else"],["End","End"]],
+["Loops",["Repeat","Repeat",":3;times"],["For","For",":i;from:1;to:5;step:1"],["While","While",":i < 5"],["Until","Until",":i >= 5"],["Break","Break"],["Continue","Continue"]],
+["Matemáticas",["Change","Sumar",":i;en:1"],["RandomInt","Aleatorio",":n;de:1;a:10"],["Modulo","Residuo",":r;=:i;%:2"],["Constrain","Limitar",":v;=:i;min:0;max:10"],["Round","Redondear",":v;=:3.6"],["Sqrt","Raíz",":v;=:9"],["Trig","Trigonometría",":v;=:sin|sin,cos,tan;:45"]],
+["Variables",["Set","Asignar",":i;=:0"],["GetCoordinate","Leer coordenada",":p;=:X|X,Y,Z"],["GetJointAngle","Leer ángulo",":a;=:J1|J1,J2,J3"],["GetTime","Leer tiempo",":t"]],
+["Funciones",["Function","Función",":tarea"],["Call","Llamar",":tarea"]],
+["Texto",["Print","Imprimir",":i = {i}"],["Comment","Comentario","//:nota"]],
+["Básicos",["SetTCP","Configurar TCP","largo:0;izq:0;arriba:0"],["Delay","Esperar",":1;s"],["SetSpeed","Velocidad",":50;%"],["SetJumpHeight","Altura de salto",":40;mm"],["SetProfile","Perfil",":Quíntica|Quíntica,Trapezoidal"]]
+].forEach(([cat,...l])=>l.forEach(([id,nom,campos])=>TIPOS[id]={cat,nom,campos:campos?campos.split(";").map(x=>{const i=x.indexOf(":");if(i<0)return{et:x};const [def,op]=x.slice(i+1).split("|");return{et:x.slice(0,i),def,op:op&&op.split(",")}}):[]}));
+const BUCLES=["Repeat","For","While","Until"], ABREN=[...BUCLES,"If","Function"];
+let bloques=[], sel=null;
+const nuevo=(t,v)=>({t,v:v||TIPOS[t].campos.filter(c=>c.def!=null).map(c=>c.def)});
+const el=(tag,p,prop)=>p.appendChild(Object.assign(document.createElement(tag),prop));
+const marcar=i=>[...$("lista").children].forEach((e,j)=>e.classList.toggle("sel",i===j));
+function pintarBloques(){
+ $("lista").textContent="";let nivel=0;
+ bloques.forEach((b,i)=>{const T=TIPOS[b.t];if(b.t=="End")nivel=max(0,nivel-1);
+  const d=el("div",$("lista"),{className:"b",onclick:e=>{if(e.target==d||e.target.tagName=="B"){sel=sel===i?null:i;marcar(sel)}}});
+  d.style.background=COL[T.cat];d.style.marginLeft=18*max(0,b.t=="Else"?nivel-1:nivel)+"px";
+  el("b",d,{textContent:T.nom});let j=0;
+  for(const c of T.campos){if(c.et)el("span",d,{textContent:c.et});if(c.def==null)continue;const n=j++;
+   const inp=el(c.op?"select":"input",d,{className:["Print","Comment"].includes(b.t)?"l":""});
+   c.op?.forEach(o=>el("option",inp,{textContent:o}));inp.value=b.v[n];inp.oninput=()=>b.v[n]=inp.value;}
+  const der=el("span",d,{});der.style.marginLeft="auto";
+  for(const [s,dir] of [["▲",-1],["▼",1]])el("button",der,{textContent:s,onclick:()=>{const o=i+dir;if(bloques[o]){[bloques[i],bloques[o]]=[bloques[o],b];sel=o;pintarBloques()}}});
+  if(b.t!="End")el("button",der,{textContent:"✕",onclick:()=>{if(ABREN.includes(b.t)){let n=0;for(let x=i;x<bloques.length;x++){n+=ABREN.includes(bloques[x].t)-(bloques[x].t=="End");if(!n){bloques.splice(x,1);break}}}bloques.splice(i,1);sel=null;pintarBloques()}});
+  if(ABREN.includes(b.t))nivel++;});
+ marcar(sel);}
+function categoria(cat){$("pal").textContent="";
+ for(const [id,T] of Object.entries(TIPOS))if(T.cat==cat||(cat=="Loops"&&id=="End"))el("button",$("pal"),{textContent:T.nom,onclick:()=>{const p=sel===null?bloques.length:sel+1;bloques.splice(p,0,nuevo(id));if(ABREN.includes(id))bloques.splice(p+1,0,nuevo("End"));sel=p;pintarBloques();$("lista").children[p].scrollIntoView({block:"nearest"})}}).style.background=COL[T.cat];}
+for(const c in COL)el("button",$("cats"),{textContent:c,onclick:()=>categoria(c)}).style.borderColor=COL[c];
+categoria("Movimiento");
 
-function irAHome() {
-  barras.forEach(b => { b.value = 0; b.oninput(); });
-}
-$("home").onclick = irAHome;
-$("pinza").onclick = () => {
-  pinza = 1 - pinza;
-  $("pinza").textContent = pinza ? "Cerrar pinza" : "Abrir pinza";
-};
+function calc(texto,v){
+ const F={sin:g=>sin(g*rad),cos:g=>cos(g*rad),tan:g=>Math.tan(g*rad),sqrt:Math.sqrt,abs,min,max,round,floor:Math.floor,ceil,random:Math.random,randint:(a,b)=>a+Math.floor(Math.random()*(b-a+1))};
+ const mal=()=>{throw Error(`no entiendo '${texto}'`)}, e=String(texto).trim();
+ if(!/^[\w\s.+\-*\/%()<>=!,]+$/.test(e)||/(^|[^=!<>])=([^=]|$)|\/[\/*]/.test(e))mal();
+ const js=e.replace(/[A-Za-z_]\w*/g,w=>w=="and"?"&&":w=="or"?"||":w=="not"?"!":Object.hasOwn(v,w)?`v["${w}"]`:Object.hasOwn(F,w)?`F.${w}`:mal());
+ const r=Function("v","F",`return(${js})`)(v,F);
+ if(typeof r!="boolean"&&!Number.isFinite(r))mal();return r;}
+function parejas(l){const pila=[],fin={},sino={},fun={};
+ l.forEach((b,i)=>{if(ABREN.includes(b.t)){pila.push(i);if(b.t=="Function")fun[b.v[0].trim()]=i}
+  else if(b.t=="Else"){const p=pila.at(-1);if(l[p]?.t!="If"||p in sino)throw Error("Else debe ir dentro de un If");sino[p]=i}
+  else if(b.t=="End"){if(!pila.length)throw Error("hay un End de más");fin[pila.pop()]=i}});
+ if(pila.length)throw Error("falta un bloque End");return{fin,sino,fun};}
+function mover(meta){const n=ceil(max(.5,pico()*delta(env,meta)/($("vel").value*.3))*10),m=[];tramo(m,env,meta,n);
+ if(!m.every(s=>enLim(s.q)&&enZona(s.q)))throw Error("el movimiento sale de los límites");tray=m;k=0;}
+function arco(via,fin){
+ const res=(a,b)=>a.map((x,i)=>x-b[i]), pp=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), por=(a,n)=>a.map(x=>x*n), cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const p0=punta(env), a=res(p0,fin), b=res(via,fin), x=cr(a,b);
+ if(!(hypot(...x)>=50))throw Error("los puntos del arco no deben estar en línea recta");
+ const cen=cr(res(por(b,pp(a,a)),por(a,pp(b,b))),x).map((v,i)=>fin[i]+v/(2*pp(x,x)));
+ let u=res(p0,cen);const R=hypot(...u);u=por(u,1/R);
+ const nor=cr(res(via,p0),res(fin,p0)), w=cr(por(nor,1/hypot(...nor)),u), f=res(fin,cen), tot=(atan2(pp(w,f),pp(u,f))+TAU)%TAU;
+ let n=ceil(max(.5,pico()*R*tot/($("vel").value*.6))*10), m, salto;
+ for(;;){m=[];for(let i=1;i<=n;i++){const t=tot*perfil(i/n);m.push({q:inversa(cen.map((c,j)=>c+R*(cos(t)*u[j]+sin(t)*w[j])))})}
+  salto=max(...m.map((s,i)=>delta(s.q,i?m[i-1].q:env)))*10;if(!(salto>33)||n>3000)break;n=ceil(n*salto/33)+1}
+ if(salto>33||!m.every(s=>enLim(s.q)&&enZona(s.q)))throw Error("el arco sale de los límites");tray=m;k=0;}
+function*interpretar(l,{fin,sino,fun}){
+ const V={pi:PI,True:true,False:false}, pila=[];let i=0,alto=40,reloj=0,salida="";
+ const ciclo=()=>{while(pila.length&&![...BUCLES,"Function"].includes(l[pila.at(-1).de].t))pila.pop();
+  if(!pila.length||l[pila.at(-1).de].t=="Function")throw Error("solo se usa dentro de un ciclo");return pila.at(-1).de};
+ while(i<l.length){
+  if(pedir){msg("Programa detenido");break}
+  marcar(i);const {t,v:c}=l[i];
+  try{
+   punta(env).forEach((x,j)=>V["XYZ"[j]]=round(x));env.forEach((x,j)=>V["J"+(j+1)]=x);
+   const n=j=>calc(c[j],V), tres=(j=0)=>[n(j),n(j+1),n(j+2)], nom=c[0]?.trim();
+   if(t=="MoveTo")mover(inversa(tres()));
+   else if(t=="MoveArc")arco(tres(),tres(3));
+   else if(t=="MoveDistance")mover(inversa(punta(env).map((p,j)=>p+n(j))));
+   else if(t=="JumpTo"){const [x,y,z]=tres(),[x0,y0,z0]=punta(env);for(const p of [[x0,y0,z0+alto],[x,y,z+alto],[x,y,z]]){mover(inversa(p));while(tray)yield}}
+   else if(t=="SetJointAngle")mover(tres());
+   else if(t=="Home")mover([0,0,0]);
+   else if(t=="Figure"){figura(c[0]);if(!tray)throw Error("no se pudo ejecutar la figura")}
+   else if(t=="OpenGripper"||t=="CloseGripper"){ponerPinza(t=="OpenGripper"?1:0);for(let j=0;j<8;j++)yield}
+   else if(t=="Delay")for(let j=round(n(0)*10);j>0;j--)yield;
+   else if(t=="SetSpeed")$("vn").textContent=$("vel").value=max(1,min(100,round(n(0))));
+   else if(t=="SetJumpHeight")alto=max(0,n(0));
+   else if(t=="SetProfile")$("perf").value=c[0];
+   else if(t=="SetTCP"){const h=tres();if(!(h[0]>=-50&&h[0]<=150&&abs(h[1])<=100&&abs(h[2])<=100))throw Error("TCP fuera de rango");tcp=h;xyz=punta(q).map(round);estela=[]}
+   else if(t=="Set")V[nom]=n(1);
+   else if(t=="Change")V[nom]=calc(nom,V)+n(1);
+   else if(t=="RandomInt")V[nom]=calc("randint(a,b)",{a:n(1),b:n(2)});
+   else if(t=="Modulo")V[nom]=((n(1)%n(2))+n(2))%n(2);
+   else if(t=="Constrain")V[nom]=max(n(2),min(n(3),n(1)));
+   else if(t=="Round")V[nom]=round(n(1));
+   else if(t=="Sqrt")V[nom]=Math.sqrt(n(1));
+   else if(t=="Trig")V[nom]=calc(c[1]+"(a)",{a:n(2)});
+   else if(t=="GetCoordinate"||t=="GetJointAngle")V[nom]=V[c[1]];
+   else if(t=="GetTime"){V[nom]=reloj?(ciclos-reloj)/10:0;reloj=reloj||ciclos}
+   else if(t=="Print"){salida=c[0].replace(/\{(.*?)\}/g,(_,f)=>+(+calc(f,V)).toFixed(4));msg(salida);for(let j=0;j<5;j++)yield}
+   else if(t=="If"){if(n(0))pila.push({de:i});else if(i in sino){pila.push({de:i});i=sino[i]}else i=fin[i]}
+   else if(t=="Else")i=fin[pila.pop().de];
+   else if(t=="While"||t=="Until"){if(!!n(0)==(t=="While"))pila.push({de:i});else i=fin[i]}
+   else if(t=="Repeat"){const r=Math.floor(n(0));if(r>0)pila.push({de:i,faltan:r-1});else i=fin[i]}
+   else if(t=="For"){const [a,b,p]=tres(1);if(!p)throw Error("step no puede ser 0");if((b-a)*p>=0){V[nom]=a;pila.push({de:i,b,p})}else i=fin[i]}
+   else if(t=="Break"){const de=ciclo();pila.pop();i=fin[de]}
+   else if(t=="Continue")i=fin[ciclo()]-1;
+   else if(t=="Function")i=fin[i];
+   else if(t=="Call"){if(!(nom in fun)||pila.length>50)throw Error(`no puedo llamar a '${nom}'`);pila.push({de:fun[nom],regreso:i});i=fun[nom]}
+   else if(t=="End"){const m=pila.pop(),o=l[m.de];
+    if(o.t=="While"||o.t=="Until")i=m.de-1;
+    else if(o.t=="Repeat"&&m.faltan>0){m.faltan--;pila.push(m);i=m.de}
+    else if(o.t=="For"){const x=o.v[0].trim();if((m.b-V[x]-m.p)*m.p>=0){V[x]+=m.p;pila.push(m);i=m.de}}
+    else if(o.t=="Function")i=m.regreso}
+  }catch(e){msg(`Error en el bloque ${i+1} (${TIPOS[t].nom}): ${e.message}`);marcar(i);return}
+  i++;yield;while(tray)yield;}
+ if(!pedir)msg("Programa terminado. "+salida);marcar(null);}
+$("run").onclick=()=>{if(paro||sto||tray||prog||!bloques.length||(rx&&!listo))return msg("No se puede iniciar: revisa el paro, el movimiento o los bloques");
+ const l=bloques.map(b=>({t:b.t,v:[...b.v]}));try{pedir=false;prog=interpretar(l,parejas(l))}catch(e){msg("Programa incompleto: "+e.message)}};
+$("stop").onclick=()=>{if(prog){pedir=true;msg("Se detendrá al terminar el bloque actual")}};
+$("vaciar").onclick=()=>{prog=sel=null;bloques=[];pintarBloques()};
+$("gprog").onclick=()=>{el("a",document.body,{href:URL.createObjectURL(new Blob([JSON.stringify(bloques.map(b=>[b.t,b.v]))])),download:"programa.json"}).click()};
+$("aprog").onclick=()=>$("arch").click();
+$("arch").onchange=async e=>{try{const l=JSON.parse(await e.target.files[0].text()).map(([t,v])=>{if(v.length!=nuevo(t).v.length)throw 0;return nuevo(t,v.map(String))});prog=sel=null;bloques=l;pintarBloques()}catch{msg("Ese archivo no es un programa válido")}e.target.value=""};
 
-setInterval(async () => {
-  if (!rx || paro || ocupado || document.hidden) return;
-  ocupado = true;
-  await enviar(`E${barras.map(b => b.value).join(",")},${pinza}`);
-  ocupado = false;
-}, 100);
+/* ---- Bluetooth ---- */
+const U=n=>`6e40000${n}-b5a3-f393-e0a9-e50e24dcca9e`;
+function enviar(t){cola=cola.then(()=>rx&&rx.writeValue(new TextEncoder().encode(t+"\n"))).catch(e=>msg("Error al enviar: "+e.message));return cola}
+function recibir(e){
+ buf+=new TextDecoder().decode(e.target.value);const ls=buf.split("\n");buf=ls.pop();
+ for(const l of ls){
+  if(l.startsWith("q1:")){const p=l.trim().split(" ").map(s=>+s.split(":")[1]);
+   if(p.length!=3||p.some(isNaN))continue;real=p;
+   if(!listo){listo=true;env=[...p];ok=[...p];q=[...p];xyz=punta(q).map(round);enviar(paro?"P":"R");msg("Listo. Posición del robot recibida");pintar()}}
+  else if(l.startsWith("STO")){const a=l.trim().endsWith("1");if(a!=sto){sto=a;atorado=true;prog=tray=null;msg(a?"STO físico activado. Rearma el botón y presiona Home":"Energía restablecida. Presiona Home")}}
+  else if(/^(FALLA|BLOQUEADO)/.test(l)&&!sto){atorado=true;prog=tray=null;msg(`${l.trim()}. Revisa el STO y presiona Home`)}}}
+function perdido(){rx=null;listo=false;real=null;prog=tray=null;msg("Desconectado")}
+$("con").onclick=async()=>{
+ if(rx)return;
+ if(!navigator.bluetooth)return msg("Sin Bluetooth: usa Chrome (Android o PC) o Bluefy (iPhone), con https");
+ try{
+  equipo=await navigator.bluetooth.requestDevice({filters:[{services:[U(1)]}]});
+  equipo.ongattserverdisconnected=perdido;
+  const s=await(await equipo.gatt.connect()).getPrimaryService(U(1)), tx=await s.getCharacteristic(U(3));
+  tx.oncharacteristicvaluechanged=recibir;await tx.startNotifications();
+  buf="";listo=false;real=null;sto=false;rx=await s.getCharacteristic(U(2));$("nombre").value=equipo.name;
+  msg("Conectado. Leyendo posición del robot…");navigator.wakeLock?.request("screen").catch(()=>{});
+ }catch(e){msg("No se pudo conectar: "+e.message)}};
+$("des").onclick=()=>{if(!rx)return;if(env.some(v=>abs(v)>1)&&!confirm("El robot no está en home. ¿Desconectar?"))return;equipo.gatt.disconnect()};
+
+/* ---- ciclo de 100 ms ---- */
+setInterval(async()=>{
+ if(ocupado||document.hidden)return;ocupado=true;ciclos++;
+ if(rx&&(!listo||paro||sto||ciclos%2==0))await enviar("?");
+ if(!paro&&!sto&&(!rx||listo)){
+  if(prog&&!tray&&prog.next().done)prog=null;
+  let sube=false;
+  if(tray){const s=tray[k++];env=s.q;q=[...env];sube=s.sube;if(s.g!=null)ponerPinza(s.g);
+   if(k>=tray.length){tray=null;xyz=punta(q).map(round);msg("Trayectoria completada")}}
+  else{const f=delta(q,env),paso=$("vel").value*.03;env=f<=paso?[...q]:mezcla(env,q,paso/f)}
+  if(enZona(env))ok=[...env];else{env=[...ok];q=[...ok];tray=null;msg("Esa posición pega con la mesa o la base")}
+  if(rx)await enviar(`E${env.map(v=>v.toFixed(2))},${pinza}`);
+  const p=sube?null:punta(rx&&real?real:env), u=estela.at(-1);
+  if(!p||!u||dist(p,u)>1.5){estela.push(p);if(estela.length>3000)estela.shift()}
+  pintar();}
+ ocupado=false;},100);
+
+/* ---- dibujo ---- */
+function linea(g,pts,color,w){g.strokeStyle=color;g.lineWidth=w;g.lineCap=g.lineJoin="round";g.beginPath();let pluma=false;
+ for(const p of pts){if(!p){pluma=false;continue}g[pluma?"lineTo":"moveTo"](pluma?p[0]+.01:p[0],p[1]);pluma=true}g.stroke()}
+function pintar(){
+ barras.forEach(f=>f());
+ const v=tray?env:q, [a,b,c]=v.map(n=>n*rad), xyzV=punta(v);
+ $("lect").innerHTML=["θ1 (°)","θ2 (°)","θ3 (°)","X (mm)","Y (mm)","Z (mm)"].map((n,i)=>`<div>${n}<b>${round([...v,...xyzV][i])}</b></div>`).join("");
+ let g=$("brazo").getContext("2d");g.clearRect(0,0,700,520);g.font="18px system-ui";g.lineJoin="round";
+ const E=560, P=([r,z])=>[350+r*E,270-z*E];
+ const forma=(pts,col,bor="#a84d0c")=>{g.beginPath();pts.forEach((p,i)=>g[i?"lineTo":"moveTo"](...P(p)));g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=bor;g.lineWidth=3;g.stroke()};
+ const disco=(p,r,col,bor="#a84d0c")=>{g.beginPath();g.arc(...P(p),r*E,0,TAU);g.fillStyle=col;g.fill();g.strokeStyle=bor;g.lineWidth=3;g.stroke()};
+ const pieza=(p,s,a1,a2,col="#f47b20",bor)=>{const dr=s[0]-p[0],dz=s[1]-p[1],n=hypot(dr,dz)*2||1,nr=-dz/n,nz=dr/n;
+  forma([[p[0]+nr*a1,p[1]+nz*a1],[s[0]+nr*a2,s[1]+nz*a2],[s[0]-nr*a2,s[1]-nz*a2],[p[0]-nr*a1,p[1]-nz*a1]],col,bor)};
+ const H=[.07,.197], C=[.07-.2*sin(b),.197+.2*cos(b)], u=[cos(b+c),sin(b+c)], A=(l,s=0)=>[C[0]+u[0]*l-u[1]*s,C[1]+u[1]*l+u[0]*s];
+ const N="#0c0d0f", B="#414955";
+ linea(g,[[20,270],[680,270]],B,3);
+ forma([[-.11,0],[.11,0],[.11,.04],[-.11,.04]],N,B);forma([[-.095,.04],[.095,.04],[.095,.065],[-.095,.065]],N,B);
+ forma([[-.085,.065],[.09,.065],[.12,.17],[.095,.23],[.035,.23],[-.075,.13]],"#f47b20");disco([-.035,.115],.035,"#f47b20");
+ pieza(H,C,.095,.065);disco(H,.062,"#f47b20");
+ for(const l of [-.022,.022])pieza(A(-.125,l),A(-.06,l),.038,.038,N,B);
+ pieza(A(-.07),A(.05),.09,.09);disco(C,.052,"#f47b20");pieza(A(.04),A(.15),.07,.048);pieza(A(.145),A(.195),.062,.05);pieza(A(.195),A(.22),.05,.05,N,B);
+ const d=pinza?.028:.01;for(const l of [-d,d])linea(g,[P(A(.22)),P(A(.22,l)),P(A(.265,l))],"#f2f4f7",6);
+ [[0,.065],H,C].forEach((p,i)=>{disco(p,.028,["#ff6a00","#22b8cf","#8bd346"][i],"#f2f4f7");const [x,y]=P(p);g.fillStyle=N;g.fillText(i+1,x-5,y+6)});
+ g.fillStyle="#9aa4b2";g.fillText("Vista lateral",14,28);g.fillText("Vista superior",14,350);linea(g,[[14,320],[686,320]],B,2);
+ g.beginPath();g.moveTo(350,420);g.arc(350,420,85,-130*rad,130*rad);g.fillStyle="#343b45";g.fill();
+ const alc=(70-200*sin(b)+220*cos(b+c))/490*85, S=r=>[350+r*cos(a),420-r*sin(a)];
+ linea(g,[S(0),S(85)],"#ff6a00",1);linea(g,[S(0),S(0)],N,48);linea(g,[S(0),S(alc)],"#f47b20",16);linea(g,[S(alc),S(alc)],"#f2f4f7",14);linea(g,[S(0),S(0)],"#ff6a00",18);
+ g=$("trazo").getContext("2d");g.clearRect(0,0,600,460);g.fillStyle="#9aa4b2";g.font="18px system-ui";g.fillText("Trazo de la punta",14,28);
+ const T=p=>p&&[300+(-p[1]+.45*(p[0]-300))*1.55,230-(p[2]-350+.3*(p[0]-300))*1.55];
+ linea(g,ideal.map(T),"#9aa4b2",2);linea(g,estela.map(T),"#ff6a00",5);}
+pintar();
 </script>
-</body>
-</html>
+</body></html>
